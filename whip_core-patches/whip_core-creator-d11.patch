@@ -1,22 +1,25 @@
-D11 creator for whip_core 1.2.0 (LGPL-3.0, like whip_core): the editor of whip-d11-clothing.
+D11 creator for whip_core 1.6.3 (LGPL-3.0, like whip_core): the character editor of whip-d11-clothing.
 Faces by sex, skin by pick, camera keys, NoPixel-style layout (Q/E tabs, Customise panel), "Upper body" with smart
-undershirt/arms Combinations, Gloves, search, Versions, outfit photos (d11_photostudio). Needs d11_wardrobe for the
-wardrobe data; without it the editor still works, without combinations and gloves.
+undershirt/arms Combinations, Gloves, search, Versions, outfit photos (d11_photostudio, CreatorCamera export).
+Needs d11_wardrobe for the wardrobe data; without it the editor still works, without combinations and gloves.
+Made on a stock whip_core 1.6.3 after whip-d11-inventory's patches and whip-d11-hud's
+whip_core-vehicle-stat-reading-d11.patch (that order); it also applies on a stock 1.6.3 on its own.
 Apply from resources/: patch -p1 < whip_core-creator-d11.patch
 
-diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
+diff --git a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
+index 4538e3c..1c71e3d 100644
 --- a/whip_core/client/appearance.lua
 +++ b/whip_core/client/appearance.lua
-@@ -34,21 +34,24 @@
- -- Default appearance template
- 
+@@ -40,21 +40,24 @@ local PROP_SLOTS = { 0, 1, 2, 6, 7 }
+ --- (normalizeAppearance in html/js/creator.js): left empty, the ped kept the clothes the game gave it while the
+ --- creator showed them, but a save stored the first item of each slot, and the character came back in other clothes.
  local function GetDefaultAppearance(gender)
 -    local model = (gender == 'female') and 'mp_f_freemode_01' or 'mp_m_freemode_01'
 +    local female = (gender == 'female')
 +    local model = female and 'mp_f_freemode_01' or 'mp_m_freemode_01'
 +    -- D11 PATCH creator-faces: a new face starts from a mother's head (21) and a father's (0), leaning to the
 +    -- body's own side, with eyebrows on (and hair on a female body), instead of two male heads (0/0) mixed half and half.
-     return {
+     local a = {
          model = model,
          headBlend = {
 -            mom = 0, dad = 0, grandparent = 0,
@@ -37,7 +40,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
              ageing       = {type = 0, opacity = 0.0},
              makeup       = {type = 0, opacity = 0.0, color = 0, color2 = 0},
              blush        = {type = 0, opacity = 0.0, color = 0, color2 = 0},
-@@ -188,13 +191,17 @@
+@@ -274,13 +277,17 @@ function ApplyAppearance(ped, appearance, skipBlendBake, skipTattoos)
      if not skipBlendBake then
          -- Head blend (genetics)
          local hb = appearance.headBlend or {}
@@ -58,7 +61,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
              (hb.faceWeight or 0.5) + 0.0,  -- shape mix
              (hb.skinWeight or 0.5) + 0.0,  -- skin mix
              (hb.thirdWeight or 0.0) + 0.0, -- third mix
-@@ -349,12 +356,13 @@
+@@ -435,12 +442,13 @@ local CAM = {
      -- Zoom has the same range on every tab: all the way in is a face close-up, all the way out the whole body.
      zoomStep     = 0.12,    -- metres per wheel notch
      distMin      = 0.62,
@@ -73,7 +76,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
      torso = { bone = 24818, up = 0.06, dist = 2.05, pitch = 5.0,  yaw = 217.0, fov = 36.0 },  -- SKEL_Spine3
      legs  = { bone = 63931, up = 0.15, dist = 2.10, pitch = 6.0,  yaw = 217.0, fov = 38.0 },  -- SKEL_L_Calf
      body  = { bone = 23553, up = 0.05, dist = 3.10, pitch = 4.0,  yaw = 217.0, fov = 45.0 },  -- SKEL_Spine0
-@@ -428,6 +436,9 @@
+@@ -514,6 +522,9 @@ local camAimU, tAimU = 0.65, 0.65    -- aim height above the ped's root, metres
  -- world is (NUI creatorStage) and the camera slides sideways to stand the ped there (ComputeCamPose).
  local camShiftX, tShiftX = 0.0, 0.0
  local camFraming = 'torso'   -- the framing the shot was last pointed at
@@ -83,7 +86,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
  
  -- The live pose, kept between frames so the loop smooths rather than snaps.
  local cpx, cpy, cpz, cpPitch, cpYaw, cpFov = 0.0, 0.0, 0.0, 0.0, 0.0, 45.0
-@@ -497,7 +508,7 @@
+@@ -583,7 +594,7 @@ end
  local function ComputeCamPose()
      local ped  = PlayerPedId()
      local root = GetEntityCoords(ped)
@@ -92,7 +95,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
  
      -- The shot is built around a point straight up from the ped's root.
      local lx, ly, lz = root.x, root.y, root.z + camAimU
-@@ -527,6 +538,7 @@
+@@ -613,6 +624,7 @@ end
  
  --- Create the scripted camera for this rig.
  local function StartCreatorCamera(preset)
@@ -100,7 +103,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
      ApplyCamFraming(preset)
      tYaw = wrap180(CAM_FRAMINGS[camFraming].yaw)
  
-@@ -1151,9 +1163,10 @@
+@@ -1235,9 +1247,10 @@ end
  --- One string describing this head blend's inputs, compared between previews.
  local function blendSig(hb)
      hb = hb or {}
@@ -113,7 +116,7 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
  end
  
  --- Apply only what changed between two previews (a full ApplyAppearance is ~50 natives a frame).
-@@ -1503,11 +1516,39 @@
+@@ -1587,11 +1600,39 @@ RegisterNUICallback('switchCamera', function(data, cb)
      if not CreatorLive() then cb({ ok = false }) return end
      local yaw = tonumber(data.yaw)
      if yaw ~= nil and not (yaw > -3600.0 and yaw < 3600.0) then yaw = nil end   -- NaN and the infinities too
@@ -154,10 +157,11 @@ diff -ru a/whip_core/client/appearance.lua b/whip_core/client/appearance.lua
  -- Where the open world is across the screen (creator.js reportStage); the ped is stood there. Kept short
  -- of the edges. Snapped instead of eased while the camera is still flying in.
  RegisterNUICallback('creatorStage', function(data, cb)
-diff -ru a/whip_core/html/index.html b/whip_core/html/index.html
+diff --git a/whip_core/html/index.html b/whip_core/html/index.html
+index 461191b..b00d01e 100644
 --- a/whip_core/html/index.html
 +++ b/whip_core/html/index.html
-@@ -241,49 +241,41 @@
+@@ -241,51 +241,43 @@
       the top-left corner of this screen usable. -->
  <div id="creator">
      <div class="cr-scale">
@@ -220,17 +224,19 @@ diff -ru a/whip_core/html/index.html b/whip_core/html/index.html
 -                     see the body under them. Preview only: Save keeps the clothes. Built by creator.js
 -                     (buildUndress); empty for a body it has no underwear for. -->
 -                <div id="cr-undress" class="cr-undress"></div>
-             </div>
 +            </div>
-+        </div>
-+
+             </div>
+         </div>
+ 
 +        <!-- D11 PATCH creator-layout: the picked item's options on the right, under "Personalização". -->
 +        <div class="cr-right">
 +            <div class="cr-right-title">Customise</div>
 +            <div id="cr-options"></div>
-         </div>
- 
++        </div>
++
          <div id="cr-stage"></div>
+ 
+         <div class="cr-footer">
 @@ -302,6 +294,40 @@
                  <button id="cr-save" class="cr-btn cr-btn-primary" data-action="save">Save</button>
              </div>
@@ -272,10 +278,11 @@ diff -ru a/whip_core/html/index.html b/whip_core/html/index.html
      </div>
  </div>
  
-diff -ru a/whip_core/html/js/creator-data.js b/whip_core/html/js/creator-data.js
+diff --git a/whip_core/html/js/creator-data.js b/whip_core/html/js/creator-data.js
+index 2178cf2..859b061 100644
 --- a/whip_core/html/js/creator-data.js
 +++ b/whip_core/html/js/creator-data.js
-@@ -55,6 +55,8 @@
+@@ -55,6 +55,8 @@ export const GLYPHS = {
      watch:    svg('<circle cx="12" cy="12" r="4.5"/><path d="M12 9.5V12l1.8 1"/><path d="M9.5 7.8 10 3h4l.5 4.8"/><path d="M9.5 16.2 10 21h4l.5-4.8"/>'),
      bracelet: svg('<path d="M5 12a7 7 0 0 1 14 0 7 7 0 0 1-14 0Z"/><path d="M12 5v1.5"/><path d="M12 17.5V19"/><path d="M5.5 9.5 7 10.2"/><path d="M18.5 9.5 17 10.2"/>'),
      none:     svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
@@ -284,7 +291,7 @@ diff -ru a/whip_core/html/js/creator-data.js b/whip_core/html/js/creator-data.js
      // An anchor, the tattoo-flash classic.
      tattoo:   svg('<circle cx="12" cy="5" r="2"/><path d="M12 7v13"/><path d="M8.5 10h7"/><path d="M5 13c0 4 3 7 7 7s7-3 7-7"/><path d="M3.5 14.5 5 13l1.5 1.5"/><path d="M20.5 14.5 19 13l-1.5 1.5"/>'),
      // A coat hanger: a saved outfit.
-@@ -123,6 +125,42 @@
+@@ -123,6 +125,42 @@ export const FEATURE_GROUPS = [
        x: { idx: 19, label: 'Thickness', neg: 'Thin',  pos: 'Thick' } },
  ];
  
@@ -327,7 +334,7 @@ diff -ru a/whip_core/html/js/creator-data.js b/whip_core/html/js/creator-data.js
  // ---- Category tree ----
  //
  // The left rail, in render order. `cluster` breaks the rail into its visual
-@@ -144,25 +182,30 @@
+@@ -144,25 +182,30 @@ export const FEATURE_GROUPS = [
  // `yaw` turns the camera round the ped on switching to the category (180 face-on, 0 from behind,
  // 90 the ped's right side, 270 its left); without one the camera stays where the player put it.
  export const CATEGORIES = [
@@ -368,10 +375,11 @@ diff -ru a/whip_core/html/js/creator-data.js b/whip_core/html/js/creator-data.js
      { id: 'legs',      label: 'Legs',       cluster: 'apparel', kind: 'component', glyph: 'pants',    cam: 'legs',  comp: 4 },
      { id: 'shoes',     label: 'Shoes',      cluster: 'apparel', kind: 'component', glyph: 'shoe',     cam: 'legs',  comp: 6 },
      { id: 'accessory', label: 'Accessory',  cluster: 'apparel', kind: 'component', glyph: 'chain',    cam: 'torso', comp: 7 },
-diff -ru a/whip_core/html/js/creator-store.js b/whip_core/html/js/creator-store.js
+diff --git a/whip_core/html/js/creator-store.js b/whip_core/html/js/creator-store.js
+index 0f1b5c2..39f82c2 100644
 --- a/whip_core/html/js/creator-store.js
 +++ b/whip_core/html/js/creator-store.js
-@@ -26,7 +26,7 @@
+@@ -26,7 +26,7 @@ export function storeChanges(from, to, only) {
          if (!storeAllows(only, cat)) continue;
          if (cat.kind === 'heritage') {
              const a = from.headBlend || {}, b = to.headBlend || {};
@@ -380,10 +388,11 @@ diff -ru a/whip_core/html/js/creator-store.js b/whip_core/html/js/creator-store.
          } else if (cat.kind === 'features') {
              const a = from.faceFeatures || [], b = to.faceFeatures || [];
              let diff = false;
-diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
+diff --git a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
+index 53829f6..b686075 100644
 --- a/whip_core/html/js/creator.js
 +++ b/whip_core/html/js/creator.js
-@@ -8,6 +8,8 @@
+@@ -8,6 +8,8 @@ import {
      CLUSTER_ORDER, CLUSTER_LABELS,
      OVERLAY_PALETTE, EYE_COLORS, HAIR_COLORS, MAKEUP_COLORS,
      TATTOO_FACING_YAW, TATTOO_MAX,
@@ -392,7 +401,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  } from './creator-data.js';
  import { storeAllows, storeChanges, storePrice } from './creator-store.js';
  
-@@ -41,6 +43,8 @@
+@@ -41,6 +43,8 @@ let activeCluster = 'face';     // which of the three rail cards is showing
  let activeSubtab = 0;           // index into the category's sub-tabs
  let activeFeatureGroup = null;  // entry from FEATURE_GROUPS (features category)
  let currentCamPreset = null;
@@ -401,7 +410,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  let cancelArmed = null;         // timeout id while Cancel awaits confirmation
  
  // In a store (client/appearance.lua EditAppearance): { only: Set | null, prices, from (the look opened on),
-@@ -219,6 +223,8 @@
+@@ -219,6 +223,8 @@ function collectAppearanceOf(a) {
              mom: a.headBlend.mom, dad: a.headBlend.dad, grandparent: a.headBlend.grandparent,
              faceWeight: a.headBlend.faceWeight, skinWeight: a.headBlend.skinWeight,
              thirdWeight: a.headBlend.thirdWeight,
@@ -410,7 +419,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          },
          faceFeatures: a.faceFeatures.slice(0, 20),
          eyeColor: a.eyeColor,
-@@ -474,6 +480,472 @@
+@@ -474,6 +480,472 @@ function refreshCardNames() {
  //     can still go back to it).
  // The list comes from the server (server/clothing_pictures.lua), as maxVariations.icons.pictures — or
  // a moment after the open (creatorPictures); without one, nothing is left out.
@@ -883,7 +892,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  const ONLY_PICTURED = new Set(['apparel', 'props']);   // the groups that do this: Apparel and Accessories
  let pictureSets = null;                       // per slot, collection → Set of item numbers; per open
  let openedWith = { components: {}, props: {} };   // slot → the drawable the editor opened with
-@@ -712,7 +1184,45 @@
+@@ -712,7 +1184,45 @@ function outfitWorn() {
  }
  
  /** An outfit's picture: its top's, as the cards and the band show it. */
@@ -929,7 +938,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      const top = o.components['11'];
      return top ? iconOf('component', 11, top.drawable, top.texture) : null;
  }
-@@ -769,6 +1279,9 @@
+@@ -769,6 +1279,9 @@ function renderOutfitBand() {
      if (worn) {
          body += `<div class="cr-outfit-row">${box(worn.name, worn.name)}`
              + `<button class="cr-obtn" data-action="outfitRename" data-value="${worn.id}"${wait}>Rename</button></div>`
@@ -939,7 +948,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              + `<div class="cr-outfit-row"><button class="cr-obtn cr-obtn-quiet" id="cr-outfit-delete" data-action="outfitDelete"`
              + ` data-value="${worn.id}"${wait}>Delete outfit</button></div>`;
      } else {
-@@ -784,7 +1297,7 @@
+@@ -784,7 +1297,7 @@ function renderOutfitBand() {
      }
      if (outfitWhy) body += `<div class="cr-opt-hint cr-opt-warn">${escapeHtml(outfitWhy)}</div>`;
      setOptions(worn ? escapeHtml(worn.name) : 'New outfit', body, {
@@ -948,7 +957,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          sub: worn ? 'You have this outfit on' : last ? `${escapeHtml(last.name)}, changed` : 'What you have on is not saved',
          meta: `${outfits.length} of ${outfitMax} saved`,
      });
-@@ -873,8 +1386,10 @@
+@@ -873,8 +1386,10 @@ function buildRail() {
              aria-pressed="${on}">${CLUSTER_LABELS[key] || key}</button>`;
      }).join('');
  
@@ -960,7 +969,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      markActiveRail();
  }
  
-@@ -902,7 +1417,7 @@
+@@ -902,7 +1417,7 @@ function selectCluster(key) {
  
  function subtabsFor(cat) {
      if (cat.kind === 'heritage') {
@@ -969,7 +978,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      }
      if (cat.kind === 'overlays' && cat.overlays.length > 1) return cat.overlays;
      if (cat.kind === 'hair' && fadeList().length) return [{ label: 'Hairstyle' }, { label: 'Fade' }];   // HAIR_FADE_TAB
-@@ -917,6 +1432,10 @@
+@@ -917,6 +1432,10 @@ function selectCategory(id) {
      activeFeatureGroup = null;
      texExpanded = false;
      tattooFull = false;
@@ -980,7 +989,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  
      // Keep the rail's group card in step, whether the category was picked from
      // the list or jumped to programmatically (the creator opens on Heritage).
-@@ -937,8 +1456,11 @@
+@@ -937,8 +1456,11 @@ function selectCategory(id) {
          if (turn) shot.yaw = cat.yaw;
          nuiCallback('switchCamera', shot);
      }
@@ -992,7 +1001,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      renderGrid();
      renderOptions();
  }
-@@ -951,12 +1473,93 @@
+@@ -951,12 +1473,93 @@ function renderSubtabs() {
      bar.innerHTML = tabs.map((t, i) =>
          `<button class="cr-subtab${i === activeSubtab ? ' active' : ''}" data-action="subtab" data-idx="${i}"`
          + ` aria-pressed="${i === activeSubtab}">${t.label}</button>`
@@ -1004,8 +1013,8 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
 +                `<button class="cr-subtab cr-sexchip${x.id === heritageSex ? ' active' : ''}" data-action="heritageSex"`
 +                + ` data-sex="${x.id}" aria-pressed="${x.id === heritageSex}">${x.label}</button>`).join('')
 +            : '');
-+}
-+
+ }
+ 
 +// ---- D11 PATCH creator-faces: the face filter, the camera keys and the hidden panel ----
 +
 +// D11 PATCH creator-skin: Heritage's fourth tab picks the skin apart from the face.
@@ -1038,8 +1047,8 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
 +    document.querySelectorAll('#cr-key-hints [data-cam]').forEach(el => {
 +        el.classList.toggle('on', el.dataset.cam === currentCamPreset);
 +    });
- }
- 
++}
++
 +function setUiHidden(on) {
 +    uiHidden = !!on;
 +    const root = document.getElementById('creator');
@@ -1087,7 +1096,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      // A fade is on the sides and back of the head: the camera turns to the side for them.
      if (activeCategory.kind === 'hair' && idx === HAIR_FADE_TAB) nuiCallback('switchCamera', { yaw: FADE_YAW });
      renderSubtabs();
-@@ -984,7 +1587,7 @@
+@@ -984,7 +1587,7 @@ function cardName(c) {
      if (c.name) return escapeHtml(c.name);
      if (!/^\d+$/.test(c.label)) return c.label;
      const cat = activeCategory;
@@ -1096,7 +1105,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          : cat.kind === 'overlays' ? cat.overlays[activeSubtab].label
          : cat.kind === 'hair' && activeSubtab === HAIR_FADE_TAB ? 'Fade'
          : cat.kind === 'tattoos' ? `${cat.label} tattoo`
-@@ -1017,18 +1620,29 @@
+@@ -1017,18 +1620,29 @@ function cardHtml(c) {
          : `<span class="cr-card-art">${GLYPHS[c.glyph] || GLYPHS.face}</span>`;
      return `<button type="button" class="cr-card${sel}${c.name ? ' named' : ''}" data-action="card" data-value="${c.value}"
          aria-pressed="${!!c.selected}" aria-label="${cardName(c)}">
@@ -1129,7 +1138,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              cards.push({ value: i, label: String(i), glyph: 'face', selected: cur === i, icon: headIconOf(i),
                           tex: 0, name: itemName(i, 0) });
          }
-@@ -1068,8 +1682,16 @@
+@@ -1068,8 +1682,16 @@ function buildGridCards() {
          const c = appearance.components[String(cat.comp)];
          const max = maxDrawableFor(cat);
          const only = ONLY_PICTURED.has(cat.cluster), opened = openedWith.components[String(cat.comp)];
@@ -1147,7 +1156,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              const tex = c.drawable === i ? c.texture : 0;
              cards.push({ value: i, label: String(i), glyph: cat.glyph, selected: c.drawable === i,
                           icon: iconOf('component', cat.comp, i, tex), tex, name: itemName(i, tex) });
-@@ -1081,6 +1703,7 @@
+@@ -1081,6 +1703,7 @@ function buildGridCards() {
          const only = ONLY_PICTURED.has(cat.cluster), opened = openedWith.props[String(cat.prop)];
          for (let i = 0; i < max; i++) {
              if (only && i !== p.drawable && i !== opened && !hasPicture('prop', cat.prop, i)) continue;
@@ -1155,7 +1164,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              const tex = p.drawable === i ? p.texture : 0;
              cards.push({ value: i, label: String(i), glyph: cat.glyph, selected: p.drawable === i,
                           icon: iconOf('prop', cat.prop, i, tex), tex, name: itemName(i, tex) });
-@@ -1106,9 +1729,25 @@
+@@ -1106,9 +1729,25 @@ function buildGridCards() {
      return cards;
  }
  
@@ -1181,7 +1190,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      gridRendered = 0;
      grid.innerHTML = '';
      grid.scrollTop = 0;
-@@ -1118,7 +1757,15 @@
+@@ -1118,7 +1757,15 @@ function renderGrid() {
      // five to a row, card 15 is already below the fold.
      const idx = gridCards.findIndex(c => c.selected);
      while (idx >= 0 && gridRendered <= idx && gridRendered < gridCards.length) appendGridChunk();
@@ -1198,7 +1207,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      reportGridHitTest();
  }
  
-@@ -1235,9 +1882,16 @@
+@@ -1235,9 +1882,16 @@ function markSelectedCard(value) {
  
  function onCardClick(el) {
      const value = Number(el.dataset.value);
@@ -1216,7 +1225,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          const key = ['mom', 'dad', 'grandparent'][activeSubtab];
          appearance.headBlend[key] = value;
          markSelectedCard(value);
-@@ -1284,6 +1938,7 @@
+@@ -1284,6 +1938,7 @@ function onCardClick(el) {
          c.drawable = value;
          c.texture = 0;                // texture counts differ per drawable
          if (was !== value) { setCardIcon(was, 0); texExpanded = false; }
@@ -1224,7 +1233,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          markSelectedCard(value);
          dressAgain();                 // undressed, it would not show
          schedulePreview();
-@@ -1327,6 +1982,7 @@
+@@ -1327,6 +1982,7 @@ function onCardClick(el) {
   */
  function setOptions(title, bodyHtml, hero, side) {
      const band = $('cr-options');
@@ -1232,7 +1241,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      if (!bodyHtml && !hero) {
          band.classList.remove('open');
          band.innerHTML = '';
-@@ -1336,6 +1992,7 @@
+@@ -1336,6 +1992,7 @@ function setOptions(title, bodyHtml, hero, side) {
      const pic = hero
          ? `<div class="cr-hero">${iconImg(hero.src)}<span class="cr-hero-art">${GLYPHS[hero.glyph] || ''}</span></div>`
          : '';
@@ -1240,7 +1249,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      if (side) {
          band.innerHTML = `<div class="cr-band-head"><div class="cr-band-title">${title}</div>`
              + (hero && hero.sub ? `<div class="cr-band-sub">${hero.sub}</div>` : '')
-@@ -1351,6 +2008,7 @@
+@@ -1351,6 +2008,7 @@ function setOptions(title, bodyHtml, hero, side) {
      }
      band.classList.toggle('cr-band-sided', !!side);
      band.classList.add('open');
@@ -1248,7 +1257,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  
      // When the controls are more than the band holds they scroll under the heading: the picked
      // colour is scrolled to, and the cut edge fades while there is more below it.
-@@ -1362,6 +2020,34 @@
+@@ -1362,6 +2020,34 @@ function setOptions(title, bodyHtml, hero, side) {
      revealSelectedCard(false);       // the band's height moved the grid: keep the picked card in view
  }
  
@@ -1283,7 +1292,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
  function markBandScroll(body) {
      body.classList.toggle('cr-scrolls', body.scrollTop + body.clientHeight < body.scrollHeight - 2);
  }
-@@ -1426,24 +2112,29 @@
+@@ -1426,24 +2112,29 @@ function swatchGridHtml(target, palette, count, current) {
  const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor"'
      + ' stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  
@@ -1320,7 +1329,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      }
      return html + '</div>';
  }
-@@ -1461,6 +2152,18 @@
+@@ -1461,6 +2152,18 @@ function renderOptions() {
      const gen = ++optionsGen;
      const cat = activeCategory;
  
@@ -1339,7 +1348,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      if (cat.kind === 'heritage') {
          // The parent the sub-tab picks, face and number, beside the blend (which is the three's).
          const hb = appearance.headBlend;
-@@ -1468,7 +2171,8 @@
+@@ -1468,7 +2171,8 @@ function renderOptions() {
          setOptions(`${['Mother', 'Father', 'Grandparent'][activeSubtab]} ${parent}`,
              `<div class="cr-opt-label"><span>Blend</span></div>`
              + sliderHtml('blend', 'faceWeight', 'Face Mix', Math.round(hb.faceWeight * 100), 0, 100)
@@ -1349,7 +1358,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              + sliderHtml('blend', 'thirdWeight', 'Grandparent Mix', Math.round(hb.thirdWeight * 100), 0, 100)
              + `<div class="cr-opt-hint">Face and skin blend mother &rarr; father; the third slider mixes the grandparent in.</div>`,
              { src: headIconOf(parent), glyph: 'face' });
-@@ -1540,7 +2244,8 @@
+@@ -1540,7 +2244,8 @@ function renderOptions() {
              // One texture is no choice at all. Its small pictures sit at the end of the heading's line;
              // the colours stand beside the big picture, Colour over Highlight, so the hairstyles below
              // keep their rows.
@@ -1359,7 +1368,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
              setOptions(`Hair ${hair.style}`, tex,
                  { src: iconOf('component', 2, hair.style, hair.texture), glyph: 'hair',
                    sub: collectionOf('component', 2, hair.style) },
-@@ -1598,10 +2303,31 @@
+@@ -1598,10 +2303,31 @@ function renderOptions() {
              const kind = isProp ? 'prop' : 'component', id = isProp ? cat.prop : cat.comp;
              // The item worn, big, with its colours. One colour is nothing to choose: the picture and
              // its count only, no single dead tile.
@@ -1394,7 +1403,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          });
          return;
      }
-@@ -1971,10 +2697,23 @@
+@@ -1971,10 +2697,23 @@ function disarmCancel() {
          ['texmore',  () => { texExpanded = !texExpanded; renderOptions(); }],
          ['swatch',   el => onSwatchClick(el)],
          ['undress',  () => toggleUndress()],
@@ -1418,7 +1427,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          ['save',     () => saveAppearance()],
          ['cancel',   () => attemptCancel()],
          ['pay',      el => saveAppearance(el.dataset.method)],
-@@ -2248,6 +2987,7 @@
+@@ -2248,6 +2987,7 @@ NuiRouter.register('openCreator', (d) => {
      appearance = normalizeAppearance(d.appearance || {});
      maxVariations = d.maxVariations || {};
      pictureSets = null;
@@ -1426,7 +1435,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      // What the player came in wearing stays on offer, picture or not (hasPicture's "always kept").
      openedWith = { components: {}, props: {} };
      ['components', 'props'].forEach(group => Object.keys(appearance[group] || {}).forEach(slot => {
-@@ -2255,6 +2995,7 @@
+@@ -2255,6 +2995,7 @@ NuiRouter.register('openCreator', (d) => {
      }));
      isNew = !!d.isNew;
      outfits = normalizeOutfits(d.outfits);
@@ -1434,7 +1443,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      outfitMax = Number(d.outfitMax) > 0 ? Number(d.outfitMax) : 20;
      outfitLast = null;
      outfitWhy = '';
-@@ -2274,6 +3015,9 @@
+@@ -2274,6 +3015,9 @@ NuiRouter.register('openCreator', (d) => {
          wallet: (s.wallet && typeof s.wallet === 'object') ? s.wallet : {} } : null;
      shownCats = CATEGORIES.filter(cat => storeAllows(only, cat));
      if (!shownCats.length) shownCats = CATEGORIES;
@@ -1444,7 +1453,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      shownClusters = CLUSTER_ORDER.filter(key => shownCats.some(cat => cat.cluster === key));
      markStorePrice();
      creatorOpen = true;
-@@ -2285,12 +3029,15 @@
+@@ -2285,12 +3029,15 @@ NuiRouter.register('openCreator', (d) => {
      delete paletteCache.makeup;
      disarmCancel();
      undressed = false;           // every open starts dressed
@@ -1460,7 +1469,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      // Laid out first (display: block a frame ago), so the stage's box is real.
      requestAnimationFrame(() => requestAnimationFrame(reportStage));
  });
-@@ -2351,6 +3098,12 @@
+@@ -2351,6 +3098,12 @@ NuiRouter.registerKeyScope({
      name: 'creator', priority: 0,
      isOpen: () => creatorOpen && !padKeyboardOpen(),
      onKey: (e) => {
@@ -1473,7 +1482,7 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
          if (e.target && e.target.id === 'cr-outfit-name') {
              if (e.key === 'Enter') {
                  const btn = document.querySelector('#cr-options [data-action="outfitSave"], #cr-options [data-action="outfitRename"]');
-@@ -2360,7 +3113,15 @@
+@@ -2360,7 +3113,15 @@ NuiRouter.registerKeyScope({
              }
              return;
          }
@@ -1490,10 +1499,25 @@ diff -ru a/whip_core/html/js/creator.js b/whip_core/html/js/creator.js
      },
      onNav: ctlNav,
      analog: true,
-diff -ru a/whip_core/server/events_misc.lua b/whip_core/server/events_misc.lua
+diff --git a/whip_core/server/appearance_store.lua b/whip_core/server/appearance_store.lua
+index 67aa9c1..ba6982b 100644
+--- a/whip_core/server/appearance_store.lua
++++ b/whip_core/server/appearance_store.lua
+@@ -94,7 +94,8 @@ local function changes(from, to, set)
+         if allows(set, cat) then
+             if cat.kind == 'heritage' then
+                 local a, b = from.headBlend or {}, to.headBlend or {}
+-                for _, k in ipairs({ 'mom', 'dad', 'grandparent', 'faceWeight', 'skinWeight', 'thirdWeight' }) do
++                -- D11 PATCH creator-skin: a picked skin (headBlend.skin) is a heritage change too.
++                for _, k in ipairs({ 'mom', 'dad', 'grandparent', 'faceWeight', 'skinWeight', 'thirdWeight', 'skin' }) do
+                     if not same(a[k], b[k]) then add(cat.id, 1) break end
+                 end
+             elseif cat.kind == 'features' then
+diff --git a/whip_core/server/events_misc.lua b/whip_core/server/events_misc.lua
+index ab66127..2cbdd3e 100644
 --- a/whip_core/server/events_misc.lua
 +++ b/whip_core/server/events_misc.lua
-@@ -686,6 +686,8 @@
+@@ -683,6 +683,8 @@ local function sanitizeAppearance(appearance)
              faceWeight = clampFloat(hb.faceWeight, 0.0, 1.0, 0.5),
              skinWeight = clampFloat(hb.skinWeight, 0.0, 1.0, 0.5),
              thirdWeight = clampFloat(hb.thirdWeight, 0.0, 1.0, 0.0),

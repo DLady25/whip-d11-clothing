@@ -1,162 +1,165 @@
--- Estúdio de fotos do visual. O criador do whip_core abre (NUI open) e espera a resposta: a foto escolhida, ou
--- nada. Enquanto o estúdio está aberto esta página tem o foco; o criador continua aberto por baixo (câmera e
--- personagem são os dele) e se esconde sozinho.
+-- Outfit photo studio. whip_core's editor opens it (NUI 'open') and waits for the answer: the photo picked, or
+-- nothing. While the studio is open this page has the focus; the editor stays open underneath (the camera and the
+-- character are the editor's) and hides itself.
 
 local RES = GetCurrentResourceName()
--- Idioma: setr d11_locale en | pt-BR no server.cfg (padrao en), como os outros resources D11.
+-- Language: setr d11_locale en | pt-BR in server.cfg (default en), like the other D11 resources.
 local LANG = GetConvar('d11_locale', 'en') == 'pt-BR' and 'pt-BR' or 'en'
 local function L(en, pt) return LANG == 'pt-BR' and pt or en end
-local aberto = false
-local visualId = nil
-local responder = nil      -- o callback do criador, respondido quando o estúdio fecha
 
--- As poses: as categorias da lista de emotes do WHIP que fazem sentido numa foto.
-local CATEGORIAS = {
+-- The spot and its command (config.lua). The 1.0 names (Config.Ponto, Config.ComandoPonto) still work.
+local SPOT = Config.Spot or Config.Ponto
+local SPOT_COMMAND = Config.SpotCommand or Config.ComandoPonto or 'photospot'
+
+local isOpen = false
+local outfitId = nil
+local answer = nil      -- the editor's callback, answered when the studio closes
+
+-- The poses: the categories of WHIP's emote list that make sense in a photo.
+local CATEGORIES = {
     { key = 'poses', label = L('Standing', 'Paradas') },
     { key = 'gestures', label = L('Gestures', 'Gestos') },
     { key = 'dance', label = L('Dances', 'Danças') },
 }
-local FORA = { 'sex' }   -- rótulos que não entram (poses sexuais)
+local LEFT_OUT = { 'sex' }   -- labels left out (sexual poses)
 
-local listaPoses = nil
+local poseList = nil
 local function poses()
-    if listaPoses then return listaPoses end
-    local por, out = {}, {}
-    for _, c in ipairs(CATEGORIAS) do
+    if poseList then return poseList end
+    local byKey, out = {}, {}
+    for _, c in ipairs(CATEGORIES) do
         local cat = { key = c.key, label = c.label, poses = {} }
-        por[c.key] = cat
+        byKey[c.key] = cat
         out[#out + 1] = cat
     end
     for _, e in ipairs((EmoteList or {}).emotes or {}) do
-        local cat = por[e.category]
-        local rotulo = tostring(e.label or e.cmd)
+        local cat = byKey[e.category]
+        local label = tostring(e.label or e.cmd)
         local ok = cat and (e.dict or e.scenario)
-        for _, f in ipairs(FORA) do if ok and rotulo:lower():find(f, 1, true) then ok = false end end
-        if ok then cat.poses[#cat.poses + 1] = { cmd = e.cmd, label = rotulo, video = e.video } end
+        for _, f in ipairs(LEFT_OUT) do if ok and label:lower():find(f, 1, true) then ok = false end end
+        if ok then cat.poses[#cat.poses + 1] = { cmd = e.cmd, label = label, video = e.video } end
     end
     for _, c in ipairs(out) do table.sort(c.poses, function(a, b) return a.label < b.label end) end
-    listaPoses = out
+    poseList = out
     return out
 end
 
 -- ============================================
--- O estúdio fica na SubUrban (Config.Ponto), numa dimensão só do player; ele volta para onde estava no fim.
+-- The studio is the SubUrban (Config.Spot), in a routing bucket of the player's own; they go back where they were.
 -- ============================================
-local origem = nil   -- { coords, heading, travado }
-local indo = false   -- a ida ao estúdio ainda está acontecendo (a volta espera ela acabar)
+local origin = nil      -- { coords, heading, frozen }
+local going = false     -- the trip to the studio is still happening (the way back waits for it)
 
-local function esperarFade(saindo)
-    local limite = GetGameTimer() + 1500
-    while (saindo and not IsScreenFadedOut() or not saindo and not IsScreenFadedIn()) and GetGameTimer() < limite do Wait(0) end
+local function waitFade(out)
+    local limit = GetGameTimer() + 1500
+    while (out and not IsScreenFadedOut() or not out and not IsScreenFadedIn()) and GetGameTimer() < limit do Wait(0) end
 end
 
-local function levarPara(ped, x, y, z, h)
+local function moveTo(ped, x, y, z, h)
     RequestCollisionAtCoord(x, y, z)
     SetEntityCoordsNoOffset(ped, x, y, z, false, false, false)
     SetEntityHeading(ped, h)
-    local limite = GetGameTimer() + 4000
-    while (not HasCollisionLoadedAroundEntity(ped)) and GetGameTimer() < limite do
+    local limit = GetGameTimer() + 4000
+    while (not HasCollisionLoadedAroundEntity(ped)) and GetGameTimer() < limit do
         RequestCollisionAtCoord(x, y, z)
         Wait(0)
     end
 end
 
-local function irAoEstudio()
+local function goToStudio()
     local ped = PlayerPedId()
-    origem = { coords = GetEntityCoords(ped), heading = GetEntityHeading(ped), travado = IsEntityPositionFrozen(ped) }
+    origin = { coords = GetEntityCoords(ped), heading = GetEntityHeading(ped), frozen = IsEntityPositionFrozen(ped) }
     DoScreenFadeOut(300)
-    esperarFade(true)
-    TriggerServerEvent('d11_photostudio:entrar')
-    local p = Config.Ponto
+    waitFade(true)
+    TriggerServerEvent('d11_photostudio:enter')
     FreezeEntityPosition(ped, false)
-    levarPara(ped, p.x, p.y, p.z, p.w)
-    -- O interior da loja: espera ele aparecer (as lojas do jogo já estão no mapa, só precisam carregar).
-    local limite = GetGameTimer() + 3000
-    while GetInteriorFromEntity(ped) == 0 and GetGameTimer() < limite do Wait(0) end
+    moveTo(ped, SPOT.x, SPOT.y, SPOT.z, SPOT.w)
+    -- The store's interior: wait for it (the game's stores are always on the map, they only need to load).
+    local limit = GetGameTimer() + 3000
+    while GetInteriorFromEntity(ped) == 0 and GetGameTimer() < limit do Wait(0) end
     local interior = GetInteriorFromEntity(ped)
     if interior ~= 0 then
         PinInteriorInMemory(interior)
-        while not IsInteriorReady(interior) and GetGameTimer() < limite do Wait(0) end
+        while not IsInteriorReady(interior) and GetGameTimer() < limit do Wait(0) end
     end
     FreezeEntityPosition(ped, true)
     Wait(250)
     DoScreenFadeIn(400)
 end
 
-local function voltarDoEstudio()
-    local o = origem
-    origem = nil
+local function backFromStudio()
+    local o = origin
+    origin = nil
     local ped = PlayerPedId()
     DoScreenFadeOut(300)
-    esperarFade(true)
+    waitFade(true)
     FreezeEntityPosition(ped, false)
-    if o then levarPara(ped, o.coords.x, o.coords.y, o.coords.z, o.heading) end
-    TriggerServerEvent('d11_photostudio:sair')
-    FreezeEntityPosition(ped, o and o.travado or false)
+    if o then moveTo(ped, o.coords.x, o.coords.y, o.coords.z, o.heading) end
+    TriggerServerEvent('d11_photostudio:leave')
+    FreezeEntityPosition(ped, o and o.frozen or false)
     Wait(250)
     DoScreenFadeIn(400)
 end
 
--- A câmera do criador, pelo export do whip_core (patch creator-photostudio): a página do estúdio não alcança os
--- callbacks da página do whip_core. lock, stage, preset, yaw, turn, pan, orbitX, zoom.
--- Declarada ANTES de fechar() e do 'open', que a usam: um `local function` só existe da linha dele para baixo
--- (antes daqui era a global `camera`, nil: "attempt to call a nil value (global 'camera')").
+-- The editor's camera, through whip_core's CreatorCamera export (whip_core-creator-d11.patch): the studio's page
+-- cannot reach the whip_core page's callbacks. lock, stage, preset, yaw, turn, pan, orbitX, zoom.
+-- Declared BEFORE close() and 'open', which use it: a `local function` only exists from its own line down.
 local function camera(o) return pcall(function() return exports.whip_core:CreatorCamera(o) end) end
 
-local function fechar(foto)
-    if not aberto then return end
-    aberto = false
+local function close(photo)
+    if not isOpen then return end
+    isOpen = false
     pcall(function() exports.whip_core:CancelEmote() end)
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
-    local cb = responder
-    responder, visualId = nil, nil
-    camera({ lock = false })   -- a câmera volta a seguir o personagem
-    -- O criador só volta depois que o player voltou para onde estava.
+    local cb = answer
+    answer, outfitId = nil, nil
+    camera({ lock = false })   -- the camera follows the character again
+    -- The editor only comes back once the player is back where they were.
     CreateThread(function()
-        while indo do Wait(0) end
-        if origem then voltarDoEstudio() end
-        if cb then cb({ ok = true, photo = foto }) end
+        while going do Wait(0) end
+        if origin then backFromStudio() end
+        if cb then cb({ ok = true, photo = photo }) end
     end)
 end
 
--- O criador pede o estúdio para um visual salvo. Respondido só quando o estúdio fecha.
+-- The editor asks for the studio for a saved outfit. Answered only when the studio closes.
 RegisterNUICallback('open', function(data, cb)
     local id = tonumber(data and data.id)
-    if aberto or not id then cb({ ok = false }) return end
-    aberto, visualId, responder = true, math.floor(id), cb
-    local nome = type(data.name) == 'string' and data.name:sub(1, 40) or ''
+    if isOpen or not id then cb({ ok = false }) return end
+    isOpen, outfitId, answer = true, math.floor(id), cb
+    local name = type(data.name) == 'string' and data.name:sub(1, 40) or ''
     CreateThread(function()
-        indo = true
-        irAoEstudio()
-        indo = false
-        if not aberto then return end   -- fechou (morreu, deslogou) enquanto ia: o fechar já traz de volta
-        SendNUIMessage({ action = 'open', name = nome, categories = poses(), lang = LANG })
+        going = true
+        goToStudio()
+        going = false
+        if not isOpen then return end   -- closed (died, logged out) on the way: close() already brings them back
+        SendNUIMessage({ action = 'open', name = name, categories = poses(), lang = LANG })
         SetNuiFocus(true, true)
-        -- O personagem no centro, a câmera travada no mundo (girar mexe só nele), o corpo inteiro com folga.
+        -- The character in the centre, the camera locked in the world (turning moves only them), the whole body.
         camera({ stage = 0.0, lock = true, preset = 'body', yaw = 180.0 })
-        SetTimeout(150, function() if aberto then camera({ zoom = 5 }) end end)
+        SetTimeout(150, function() if isOpen then camera({ zoom = 5 }) end end)
     end)
 end)
 
 RegisterNUICallback('camera', function(data, cb)
-    if aberto and type(data) == 'table' then camera(data) end
+    if isOpen and type(data) == 'table' then camera(data) end
     cb({ ok = true })
 end)
 
--- Girar o personagem (a câmera fica travada no mundo: só ele gira na frente do fundo).
-RegisterNUICallback('girar', function(data, cb)
-    local g = tonumber(type(data) == 'table' and data.graus) or 0
-    if aberto and g ~= 0 and g > -90 and g < 90 then
+-- Turn the character (the camera stays locked in the world: only they turn in front of the background).
+RegisterNUICallback('turn', function(data, cb)
+    local deg = tonumber(type(data) == 'table' and data.deg) or 0
+    if isOpen and deg ~= 0 and deg > -90 and deg < 90 then
         local ped = PlayerPedId()
-        SetEntityHeading(ped, (GetEntityHeading(ped) + g) % 360.0)
+        SetEntityHeading(ped, (GetEntityHeading(ped) + deg) % 360.0)
     end
     cb({ ok = true })
 end)
 
--- R: de frente para a câmera de novo (a direção do ponto do estúdio).
-RegisterNUICallback('frente', function(_, cb)
-    if aberto then SetEntityHeading(PlayerPedId(), Config.Ponto.w + 0.0) end
+-- R: face the camera again (the studio spot's heading).
+RegisterNUICallback('front', function(_, cb)
+    if isOpen then SetEntityHeading(PlayerPedId(), SPOT.w + 0.0) end
     cb({ ok = true })
 end)
 
@@ -171,7 +174,7 @@ RegisterNUICallback('pose', function(data, cb)
     cb({ ok = ok })
 end)
 
--- A foto da tela, só o jogo (sem nenhuma página). A página recorta a moldura.
+-- A picture of the screen, the game only (no page). The page crops the frame.
 RegisterNUICallback('shoot', function(_, cb)
     CreateThread(function()
         local img, why = exports.whip_core:TakeScreenshot({ format = 'png' })
@@ -180,65 +183,65 @@ RegisterNUICallback('shoot', function(_, cb)
 end)
 
 RegisterNUICallback('save', function(data, cb)
-    local foto = type(data) == 'table' and data.photo
-    if not aberto or type(foto) ~= 'string' or not foto:match('^data:image/webp;base64,') or #foto > 600000 then
+    local photo = type(data) == 'table' and data.photo
+    if not isOpen or type(photo) ~= 'string' or not photo:match('^data:image/webp;base64,') or #photo > 600000 then
         cb({ ok = false })
         return
     end
-    TriggerLatentServerEvent('d11_photostudio:salvar', 400000, visualId, foto)
+    TriggerLatentServerEvent('d11_photostudio:save', 400000, outfitId, photo)
     cb({ ok = true })
-    fechar(foto)
+    close(photo)
 end)
 
 RegisterNUICallback('close', function(_, cb)
     cb({ ok = true })
-    fechar(nil)
+    close(nil)
 end)
 
--- As fotos dos visuais, para os cartões do criador: { [id] = data URL }. O criador pergunta ao abrir.
-local pedidos, proximo = {}, 0
+-- The outfits' photos, for the editor's cards: { [id] = data URL }. The editor asks when it opens.
+local requests, nextId = {}, 0
 RegisterNUICallback('photos', function(data, cb)
     local ids = {}
     for _, v in ipairs(type(data) == 'table' and type(data.ids) == 'table' and data.ids or {}) do
         local n = tonumber(v)
         if n and #ids < 50 then ids[#ids + 1] = math.floor(n) end
     end
-    proximo = proximo + 1
-    pedidos[proximo] = cb
-    local meu = proximo
-    TriggerServerEvent('d11_photostudio:pedir', meu, ids)
+    nextId = nextId + 1
+    requests[nextId] = cb
+    local mine = nextId
+    TriggerServerEvent('d11_photostudio:request', mine, ids)
     SetTimeout(10000, function()
-        if pedidos[meu] then pedidos[meu]({ photos = {} }); pedidos[meu] = nil end
+        if requests[mine] then requests[mine]({ photos = {} }); requests[mine] = nil end
     end)
 end)
 
-RegisterNetEvent('d11_photostudio:fotos', function(id, fotos)
-    local cb = pedidos[id]
-    pedidos[id] = nil
-    if cb then cb({ photos = type(fotos) == 'table' and fotos or {} }) end
+RegisterNetEvent('d11_photostudio:photos', function(id, photos)
+    local cb = requests[id]
+    requests[id] = nil
+    if cb then cb({ photos = type(photos) == 'table' and photos or {} }) end
 end)
 
--- Morreu, deslogou ou o resource parou com o estúdio aberto: fecha sem foto.
-AddEventHandler('whip_core:player:died', function() fechar(nil) end)
-AddEventHandler('whip_core:player:logout', function() fechar(nil) end)
+-- Died, logged out or the resource stopped with the studio open: close without a photo.
+AddEventHandler('whip_core:player:died', function() close(nil) end)
+AddEventHandler('whip_core:player:logout', function() close(nil) end)
 AddEventHandler('onResourceStop', function(res)
-    if res ~= RES or not aberto then return end
+    if res ~= RES or not isOpen then return end
     SetNuiFocus(false, false)
-    local o, ped = origem, PlayerPedId()
+    local o, ped = origin, PlayerPedId()
     if o then
-        FreezeEntityPosition(ped, o.travado)
+        FreezeEntityPosition(ped, o.frozen)
         SetEntityCoordsNoOffset(ped, o.coords.x, o.coords.y, o.coords.z, false, false, false)
         SetEntityHeading(ped, o.heading)
-        TriggerServerEvent('d11_photostudio:sair')
+        TriggerServerEvent('d11_photostudio:leave')
     end
     DoScreenFadeIn(0)
 end)
 
--- A posição atual como vector4, para trocar Config.Ponto (só lê).
-RegisterCommand(Config.ComandoPonto or 'fotospot', function()
+-- The current position as a vector4, to move Config.Spot (reads only).
+RegisterCommand(SPOT_COMMAND, function()
     local ped = PlayerPedId()
     local c, h = GetEntityCoords(ped), GetEntityHeading(ped)
     local txt = ('vector4(%.2f, %.2f, %.2f, %.1f)'):format(c.x, c.y, c.z, h)
-    print('[d11_photostudio] Config.Ponto = ' .. txt)
-    TriggerEvent('chat:addMessage', { args = { 'fotospot', txt } })
+    print('[d11_photostudio] Config.Spot = ' .. txt)
+    TriggerEvent('chat:addMessage', { args = { SPOT_COMMAND, txt } })
 end, false)

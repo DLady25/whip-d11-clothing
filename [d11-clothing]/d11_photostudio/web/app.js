@@ -1,11 +1,11 @@
-// Estúdio de fotos do visual (d11_photostudio). Fala com este resource (poses, foto, salvar) e com a câmera do
-// criador do whip_core (pelo Lua daqui, export CreatorCamera), que continua aberto por baixo.
+// Outfit photo studio (d11_photostudio). Talks to this resource (poses, photo, save) and to the camera of whip_core's
+// editor (through this resource's Lua, whip_core's CreatorCamera export), which stays open underneath.
 const RES = 'd11_photostudio';
 const post = (res, name, data) => fetch(`https://${res}/${name}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}),
 }).then(r => r.json()).catch(() => ({}));
 const me = (name, data) => post(RES, name, data);
-// A câmera do criador: pelo Lua deste resource (export CreatorCamera do whip_core).
+// The editor's camera: through this resource's Lua (whip_core's CreatorCamera export).
 const cam = (data) => me('camera', data);
 const $ = (id) => document.getElementById(id);
 
@@ -64,7 +64,7 @@ function setPose(cmd) {
     me('pose', { cmd });
 }
 
-// ---- a foto: a tela inteira (só o jogo) recortada na moldura ----
+// ---- the photo: the whole screen (the game only) cropped to the frame ----
 function crop(dataUrl) {
     return new Promise((resolve) => {
         const img = new Image();
@@ -97,7 +97,7 @@ async function shoot() {
 
 function close() { if (open) me('close'); }
 
-// ---- câmera pelo mouse: arrastar gira (horizontal) e sobe/desce (vertical); a roda aproxima ----
+// ---- camera by mouse: drag turns (across) and raises / lowers (up and down); the wheel zooms ----
 let drag = null, pending = { pan: 0, orbitX: 0, zoom: 0 }, sending = false;
 function flush() {
     sending = false;
@@ -113,7 +113,7 @@ $('stage').addEventListener('mousedown', (e) => { drag = { x: e.clientX, y: e.cl
 window.addEventListener('mousemove', (e) => {
     if (!drag) return;
     if (drag.ped) {
-        spinBy((e.clientX - drag.x) * 0.5);   // botão direito: gira o personagem
+        spinBy((e.clientX - drag.x) * 0.5);   // right button: turns the character
     } else {
         pending.orbitX += e.clientX - drag.x;
         pending.pan += e.clientY - drag.y;
@@ -124,7 +124,7 @@ window.addEventListener('mousemove', (e) => {
 window.addEventListener('mouseup', () => { drag = null; $('stage').classList.remove('dragging'); });
 $('stage').addEventListener('wheel', (e) => { pending.zoom += Math.sign(e.deltaY); queue(); }, { passive: true });
 
-// ---- girar o personagem: a câmera fica travada no mundo (CreatorCamera lock), só ele gira ----
+// ---- turning the character: the camera stays locked in the world (CreatorCamera lock), only they turn ----
 let spinPending = 0, spinSending = false, spinHold = 0, spinTimer = null;
 function spinBy(deg) {
     spinPending += deg;
@@ -134,7 +134,7 @@ function spinBy(deg) {
         spinSending = false;
         const g = Math.max(-45, Math.min(45, spinPending));
         spinPending = 0;
-        if (g) me('girar', { graus: g });
+        if (g) me('turn', { deg: g });
     }, 32);
 }
 function spinStart(dir) {
@@ -154,7 +154,7 @@ document.addEventListener('mousedown', (e) => { const b = e.target.closest('.spi
 window.addEventListener('mouseup', spinStop);
 document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (k === 'a' || k === 'd') spinStop(); });
 
-// ---- cliques e teclas ----
+// ---- clicks and keys ----
 document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab],[data-cmd]');
     if (!t) return;
@@ -174,7 +174,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { if (!$('preview').hidden) $('use').click(); else shoot(); return; }
     const k = e.key.toLowerCase();
     if ((k === 'a' || k === 'd') && $('preview').hidden) { spinStart(k === 'a' ? -1 : 1); return; }
-    if (k === 'r' && $('preview').hidden) me('frente');   // de frente para a câmera de novo
+    if (k === 'r' && $('preview').hidden) me('front');   // face the camera again
 });
 
 window.addEventListener('message', (e) => {

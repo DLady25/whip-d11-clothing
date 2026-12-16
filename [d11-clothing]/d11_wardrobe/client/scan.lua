@@ -1,4 +1,4 @@
--- /roupascan: reads what GTA's shop data says about every apparel item of the body you are wearing,
+-- /wardrobescan (or /roupascan): reads what GTA's shop data says about every apparel item of the body you are wearing,
 -- and sends it to the server (data/scan-<body>.json). Run once on a male and once on a female character;
 -- tools/build_wardrobe.py turns the two scans into the creator's combinations (data/wardrobe-<body>.json).
 --
@@ -9,6 +9,9 @@
 -- Items are named as whip_core names its cards and pictures: <collection>_<NNN> ('base' for the base game).
 
 local COMPONENTS = { 1, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
+-- Language: setr d11_locale en | pt-BR in server.cfg (default en), like the other D11 resources.
+local function L(en, pt) return GetConvar('d11_locale', 'en') == 'pt-BR' and pt or en end
+local TAG = 'wardrobescan'
 local scanning = false
 
 local function bodyOf(ped)
@@ -41,7 +44,7 @@ local function scan()
     local ped = PlayerPedId()
     local body = bodyOf(ped)
     if not body then
-        TriggerEvent('chat:addMessage', { args = { 'roupascan', 'Use um personagem freemode (masculino ou feminino).' } })
+        TriggerEvent('chat:addMessage', { args = { TAG, L('Use a freemode character (male or female).', 'Use um personagem freemode (masculino ou feminino).') } })
         return
     end
     scanning = true
@@ -94,17 +97,20 @@ local function scan()
     local payload = json.encode({ body = body, made = GetCloudTimeAsInt(), stats = stats, items = items,
         byHash = byHash, keys = keysByDrawable })
     TriggerLatentServerEvent('d11_wardrobe:scan', 200000, body, payload)
-    TriggerEvent('chat:addMessage', { args = { 'roupascan', ('%s: %d peças, %d cores, %d inválidas, %d com peças forçadas, %d com variantes. Enviando (%d KB)...')
+    TriggerEvent('chat:addMessage', { args = { TAG, (L('%s: %d items, %d colours, %d invalid, %d with forced pieces, %d with variants. Sending (%d KB)...',
+        '%s: %d peças, %d cores, %d inválidas, %d com peças forçadas, %d com variantes. Enviando (%d KB)...'))
         :format(body, stats.items, stats.colours, stats.bad, stats.forced, stats.variants, math.floor(#payload / 1024)) } })
     scanning = false
 end
 
-RegisterCommand('roupascan', function()
+local function start()
     if scanning then return end
     CreateThread(scan)
-end, false)
+end
+RegisterCommand('wardrobescan', start, false)
+RegisterCommand('roupascan', start, false)   -- the 1.0 name
 
 RegisterNetEvent('d11_wardrobe:scanSaved', function(body, path, ok, why)
-    TriggerEvent('chat:addMessage', { args = { 'roupascan', ok and ('%s salvo em %s'):format(body, path)
-        or ('não salvou: %s'):format(tostring(why)) } })
+    TriggerEvent('chat:addMessage', { args = { TAG, ok and L('%s saved to %s', '%s salvo em %s'):format(body, path)
+        or L('not saved: %s', 'não salvou: %s'):format(tostring(why)) } })
 end)

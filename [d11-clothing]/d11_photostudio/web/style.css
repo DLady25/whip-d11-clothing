@@ -1,4 +1,4 @@
-/* Estúdio de fotos D11: cartões escuros D12, azul de destaque. Medidas em vh para seguir a resolução. */
+/* D11 photo studio: dark cards, blue accent. Sizes in vh so they follow the resolution. */
 :root {
     --card: rgba(16, 20, 25, 0.94);
     --tile: #171c22;
@@ -10,7 +10,7 @@
     --accent: #009ce4;
     --pill: #ebf2ed;
     --pill-ink: #101419;
-    --u: calc(100vh / 1080);   /* 1 px a 1080p */
+    --u: calc(100vh / 1080);   /* 1 px at 1080p */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); user-select: none; }
@@ -21,7 +21,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 #stage { position: absolute; inset: 0; cursor: grab; }
 #stage.dragging { cursor: grabbing; }
 
-/* A moldura da foto: 3:4, no centro, um pouco abaixo do topo. */
+/* The photo frame: 3:4, in the centre, a little below the top. */
 #frame {
     position: absolute;
     top: 50%;
@@ -57,7 +57,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .sub { margin-top: calc(4 * var(--u)); font-size: calc(12 * var(--u)); color: var(--text-mid); line-height: 1.35; }
 .sub b { color: var(--text); font-weight: 600; }
 
-/* ---- esquerda: poses ---- */
+/* ---- left: poses ---- */
 #left {
     top: calc(24 * var(--u));
     left: calc(24 * var(--u));
@@ -130,7 +130,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .btn.quiet:hover { color: var(--text); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
-/* ---- direita: controles e ângulos ---- */
+/* ---- right: controls and angles ---- */
 #right {
     right: calc(24 * var(--u));
     bottom: calc(24 * var(--u));
@@ -182,7 +182,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .angle.on { background: rgba(0, 156, 228, 0.18); }
 .angle.on .key { color: #fff; background: var(--accent); }
 
-/* ---- a foto tirada ---- */
+/* ---- the photo taken ---- */
 #preview { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 7, 10, 0.72); }
 #preview .card { display: flex; flex-direction: column; gap: calc(12 * var(--u)); padding: calc(18 * var(--u)); background: var(--card); border-radius: calc(12 * var(--u)); }
 #shot { height: 66vh; aspect-ratio: 3 / 4; border-radius: calc(8 * var(--u)); background: #000; object-fit: cover; }

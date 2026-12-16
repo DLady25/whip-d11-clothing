@@ -121,6 +121,7 @@ local function build()
             exports.whip_core:AddAction({
                 id = id,
                 at = { coords = pos },
+                sizeRange = 1.1, scale = 1.32,   -- the size of WHIP's car-door prompt, like every D11 prompt
                 label = t.name or L('Store', 'Loja'), icon = 'store',
                 focusMode = 'near',
                 options = { { id = 'open', label = L('Shop', 'Atendimento'), icon = 'store', onSelect = function() serve(i) end } },

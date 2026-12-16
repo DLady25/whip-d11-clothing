@@ -113,7 +113,7 @@ def build(media, body, extras=None):
         for folder in sorted(os.listdir(root)):
             for f in os.listdir(os.path.join(root, folder)):
                 prop = PROP_NAME.match(f)
-                if owner and prop:   # props (prop<N>): so a rota da foto; as cores dos props nao sao listadas aqui
+                if owner and prop:   # props (prop<N>): only the picture's route; the props' colours are not listed here
                     r = photos[f'p{prop.group(1)}:{prop.group(2).lower()}']
                     r[0] = owner
                     r[1].add(int(prop.group(3)))
@@ -122,14 +122,14 @@ def build(media, body, extras=None):
                     continue
                 _, slot, coll, item, tex = m.groups()
                 group = 'props' if slot.startswith('p') else 'components'
-                if owner:   # por slot: 'base' tambem e colecao do WHIP (so os rostos 0:base vem do pack D11)
+                if owner:   # per slot: 'base' is a WHIP collection too
                     r = photos[f"{group[0]}{slot.lstrip('p')}:{coll.lower()}"]
                     r[0] = owner
                     r[1].add(int(item))
                 items[(group, slot.lstrip('p'), f'{coll}_{item}')][int(tex)] = os.path.join(root, folder, f)
 
-    # Por PECA, nao por colecao: o pack D11 pode ter so algumas pecas de uma colecao que o WHIP fotografou
-    # (as que faltavam); as outras continuam nos whip_media_*.
+    # Per ITEM, not per collection: a clothing-picture pack may hold only some items of a collection WHIP
+    # photographed (the missing ones); the others stay in the whip_media_* packs.
     photos = {k: {'res': v[0], 'items': ranges(v[1])} for k, v in photos.items()}
     out = {'components': {}, 'props': {}, 'invisible': {'components': {}, 'props': {}}, 'photos': photos}
     stats = defaultdict(int)

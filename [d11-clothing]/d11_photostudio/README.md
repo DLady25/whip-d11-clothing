@@ -5,8 +5,9 @@ the outfit's card shows the real character wearing it instead of the top's pictu
 
 - Opened from the editor: **Outfit photo** on the outfit you have on (Outfits tab). Needs whip-d11-clothing's
   `whip_core-creator-d11.patch` (the editor side and the `CreatorCamera` export).
-- The studio: the SubUrban in Del Perro (`Config.Ponto`, `/fotospot` to move it), in a routing bucket of the player's
-  own, with a fade there and back.
+- The studio: the SubUrban in Del Perro (`Config.Spot`, `/photospot` to move it), in a routing bucket of the player's
+  own (`Config.BucketBase`), with a fade there and back. 1.1.0 renamed the 1.0 settings (`Config.Ponto`,
+  `Config.DimensaoBase`, `Config.ComandoPonto`, `/fotospot`); an old config.lua still works.
 - Poses: whip_core's emote list (`shared/emote_list.lua`, loaded from whip_core, not copied): standing poses, gestures
   and dances, with search.
 - Camera: the editor's, locked in the world while the character turns (A/D, the ⟲ ⟳ buttons or right-drag); left-drag
