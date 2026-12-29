@@ -1,24 +1,24 @@
-# D11 for WHIP 1.6.3: installation
+# D11 for WHIP 1.6.4: installation
 
 **English** · [Português](#português)
 
-Five packages, made together for a stock **whip_core 1.6.3** (every patch below applies with no fuzz, in this order).
+Five packages, made together for a stock **whip_core 1.6.4** (every patch below applies with no fuzz, in this order).
 On whip_core 1.2.0, use the previous set (`D11-for-WHIP-1.2.0-all.zip`: inventory 2.0.1, the others 1.1.0 / map 1.0.0):
 
 | Package | Version | What it is |
 | --- | --- | --- |
-| `whip-d11-inventory` | 2.1.0 | Inventory renderer, bags, weapon attachments, physical trunk and ground |
-| `whip-d11-clothing` | 1.2.0 | Clothing stores, clothes as items, our character editor, outfit photos |
-| `whip-d11-hud` | 1.2.0 | HUD: status, speedometer, turbo/nitrous, seatbelt, radar, ammo |
-| `whip-d11-theme` | 1.2.0 | The D11 look for WHIP's own screens |
-| `whip-d11-map` | 1.1.0 | Pause map: places panel, day/night theme, street and district names |
+| `whip-d11-inventory` | 2.1.1 | Inventory renderer, bags, weapon attachments, physical trunk and ground |
+| `whip-d11-clothing` | 1.2.1 | Clothing stores, clothes as items, our character editor, outfit photos |
+| `whip-d11-hud` | 1.3.0 | HUD: status, speedometer, turbo/nitrous, seatbelt, radar, ammo |
+| `whip-d11-theme` | 1.3.0 | The D11 look for WHIP's own screens |
+| `whip-d11-map` | 1.2.0 | Pause map: places panel, stops and routes, day/night theme, street and district names |
 
-`D11-for-WHIP-1.6.3-all.zip` holds all of them; each one also comes as its own zip. Every package has a `README.md` with
+`D11-for-WHIP-1.6.4-all.zip` holds all of them; each one also comes as its own zip. Every package has a `README.md` with
 the details. This file is the short path.
 
 ## 1. Before you start
 
-- A working WHIP server: **whip_core 1.6.3** as it ships, plus `whip_gunny`, `oxmysql` and WHIP's media packs in
+- A working WHIP server: **whip_core 1.6.4** as it ships, plus `whip_gunny`, `oxmysql` and WHIP's media packs in
   `[assets]`.
 - **Back up `whip_core`** (and `whip_gunny`): copy both folders somewhere outside `resources/`.
 - Stop the server.
@@ -43,7 +43,7 @@ The patches use the `patch` command. On Windows, run them in **Git Bash** (it co
 to where you unzipped the packages, then go to your `resources/` folder. **Keep this order.**
 
 ```bash
-D11=/c/Users/you/Downloads/D11-for-WHIP-1.6.3-all
+D11=/c/Users/you/Downloads/D11-for-WHIP-1.6.4-all
 cd /path/to/server/resources
 ```
 
@@ -71,6 +71,7 @@ patch -p1 < "$P/whip_core-store-panel-d11.patch"
 patch -p1 < "$P/whip_core-item-prop-resolver-d11.patch"
 patch -p1 < "$P/whip_core-item-prop-amount-d11.patch"
 patch -p1 < "$D11/whip-d11-hud/whip_core-patches/whip_core-vehicle-stat-reading-d11.patch"
+patch -p1 < "$D11/whip-d11-hud/whip_core-patches/whip_core-radar-d11.patch"
 patch -p1 < "$D11/whip-d11-clothing/whip_core-patches/whip_core-creator-d11.patch"
 patch -p1 < "$D11/whip-d11-map/whip_core-patches/whip_core-map-d11.patch"
 ```
@@ -79,7 +80,7 @@ If a patch says `Reversed (or previously applied) patch detected` or a hunk fail
 whip_core backup back before trying again.
 
 > **Do not use** `whip_core-appearance-policy-1.0.1.patch` or `-1.1.x.patch` from the clothing package. They are only
-> for whip_core 1.0.1 / 1.1.x. On 1.2.0 and newer (1.6.3 included) they are not needed.
+> for whip_core 1.0.1 / 1.1.x. On 1.2.0 and newer (1.6.4 included) they are not needed.
 
 ## 4. whip_core/config.lua
 
@@ -128,8 +129,13 @@ No SQL to run on a fresh install: `d11_ptrunk` creates its `d11_ptrunk_*` tables
 
 ## Upgrading from the 1.2.0 set
 
-Put a fresh whip_core 1.6.3 in place (the old patches do not apply to it), copy the new resources over the old
+Put a fresh whip_core 1.6.4 in place (the old patches do not apply to it), copy the new resources over the old
 ones, then follow steps 3 to 6. No SQL.
+
+If you update whip_core by copying its files over the old folder instead of replacing it, **delete**
+`whip_core/client/prop_prompts.lua`: 1.6.4 replaces it with `client/prop_finder.lua`, and the leftover file is
+loaded too (WHIPFX/whip_core#154). The D11 patches for 1.6.3 do not apply to 1.6.4 — use this set, not the older
+one.
 
 ## Upgrading the inventory from 1.x
 
@@ -157,23 +163,23 @@ The bag items were renamed in 2.0. With the server **stopped**, run
 
 ## Português
 
-Cinco pacotes, feitos juntos para um **whip_core 1.6.3** de fábrica (todos os patches abaixo aplicam sem fuzz, nesta ordem).
+Cinco pacotes, feitos juntos para um **whip_core 1.6.4** de fábrica (todos os patches abaixo aplicam sem fuzz, nesta ordem).
 No whip_core 1.2.0, use o conjunto anterior (`D11-for-WHIP-1.2.0-all.zip`: inventário 2.0.1, os outros 1.1.0 / mapa 1.0.0):
 
 | Pacote | Versão | O que é |
 | --- | --- | --- |
-| `whip-d11-inventory` | 2.1.0 | Inventário, bolsas, acessórios de arma, porta-malas e chão físicos |
-| `whip-d11-clothing` | 1.2.0 | Lojas de roupa, roupas como itens, nosso editor de personagem, fotos do visual |
-| `whip-d11-hud` | 1.2.0 | HUD: status, velocímetro, turbo/nitro, cinto, radar, munição |
-| `whip-d11-theme` | 1.2.0 | O visual D11 nas telas do próprio WHIP |
-| `whip-d11-map` | 1.1.0 | Mapa do pause: painel de locais, tema dia/noite, nomes de ruas e bairros |
+| `whip-d11-inventory` | 2.1.1 | Inventário, bolsas, acessórios de arma, porta-malas e chão físicos |
+| `whip-d11-clothing` | 1.2.1 | Lojas de roupa, roupas como itens, nosso editor de personagem, fotos do visual |
+| `whip-d11-hud` | 1.3.0 | HUD: status, velocímetro, turbo/nitro, cinto, radar, munição |
+| `whip-d11-theme` | 1.3.0 | O visual D11 nas telas do próprio WHIP |
+| `whip-d11-map` | 1.2.0 | Mapa do pause: painel de locais, paradas e rotas, tema dia/noite, nomes de ruas e bairros |
 
-O `D11-for-WHIP-1.6.3-all.zip` traz todos; cada um também vem num zip próprio. Cada pacote tem um `README.md` com
+O `D11-for-WHIP-1.6.4-all.zip` traz todos; cada um também vem num zip próprio. Cada pacote tem um `README.md` com
 os detalhes. Este arquivo é o caminho curto.
 
 ## 1. Antes de começar
 
-- Um servidor WHIP funcionando: **whip_core 1.6.3** de fábrica, mais `whip_gunny`, `oxmysql` e os packs de mídia do
+- Um servidor WHIP funcionando: **whip_core 1.6.4** de fábrica, mais `whip_gunny`, `oxmysql` e os packs de mídia do
   WHIP em `[assets]`.
 - **Faça backup do `whip_core`** (e do `whip_gunny`): copie as duas pastas para fora de `resources/`.
 - Pare o servidor.
@@ -198,7 +204,7 @@ Os patches usam o comando `patch`. No Windows, rode no **Git Bash** (vem com o G
 onde descompactou os pacotes e vá para a pasta `resources/` do servidor. **Mantenha esta ordem.**
 
 ```bash
-D11=/c/Users/voce/Downloads/D11-for-WHIP-1.6.3-all
+D11=/c/Users/voce/Downloads/D11-for-WHIP-1.6.4-all
 cd /caminho/do/servidor/resources
 ```
 
@@ -226,6 +232,7 @@ patch -p1 < "$P/whip_core-store-panel-d11.patch"
 patch -p1 < "$P/whip_core-item-prop-resolver-d11.patch"
 patch -p1 < "$P/whip_core-item-prop-amount-d11.patch"
 patch -p1 < "$D11/whip-d11-hud/whip_core-patches/whip_core-vehicle-stat-reading-d11.patch"
+patch -p1 < "$D11/whip-d11-hud/whip_core-patches/whip_core-radar-d11.patch"
 patch -p1 < "$D11/whip-d11-clothing/whip_core-patches/whip_core-creator-d11.patch"
 patch -p1 < "$D11/whip-d11-map/whip_core-patches/whip_core-map-d11.patch"
 ```
@@ -234,7 +241,7 @@ Se um patch disser `Reversed (or previously applied) patch detected` ou um trech
 volte o backup do whip_core antes de tentar de novo.
 
 > **Não use** o `whip_core-appearance-policy-1.0.1.patch` nem o `-1.1.x.patch` do pacote de roupas. Eles são só para
-> whip_core 1.0.1 / 1.1.x. No 1.2.0 ou mais novo (inclusive o 1.6.3) não são necessários.
+> whip_core 1.0.1 / 1.1.x. No 1.2.0 ou mais novo (inclusive o 1.6.4) não são necessários.
 
 ## 4. whip_core/config.lua
 
@@ -283,8 +290,13 @@ Instalação nova não precisa de SQL: o `d11_ptrunk` cria sozinho as tabelas `d
 
 ## Atualizando do conjunto 1.2.0
 
-Coloque um whip_core 1.6.3 novo (os patches antigos não aplicam nele), copie os recursos novos por cima dos
+Coloque um whip_core 1.6.4 novo (os patches antigos não aplicam nele), copie os recursos novos por cima dos
 antigos e siga os passos 3 a 6. Sem SQL.
+
+Se você atualizar o whip_core copiando os arquivos por cima da pasta antiga em vez de trocá-la, **apague** o
+`whip_core/client/prop_prompts.lua`: a 1.6.4 põe o `client/prop_finder.lua` no lugar dele, e o arquivo que sobra
+também carrega (WHIPFX/whip_core#154). Os patches D11 da 1.6.3 não aplicam na 1.6.4 — use este conjunto, não o
+anterior.
 
 ## Atualizando o inventário da 1.x
 

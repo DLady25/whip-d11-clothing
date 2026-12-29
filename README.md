@@ -1,10 +1,10 @@
 # D11 Clothing for WHIP
 
 > **Installing?** Follow [INSTALL.md](INSTALL.md) (English and Português): the whole D11 set, step by step, with the
-> patch order, server.cfg and what to check in the console. whip-d11-clothing 1.2.0 is made for whip_core **1.6.3**.
+> patch order, server.cfg and what to check in the console. whip-d11-clothing 1.2.1 is made for whip_core **1.6.4**.
 
 The clothing stores and the clothes-as-items we run on District 11 (D11), built on [WHIP](https://github.com/WHIPFX/whip_core)'s
-own character editor and inventory. Made for whip_core 1.6.3 (the editor patch is made for it). The stores alone also
+own character editor and inventory. Made for whip_core 1.6.4 (the editor patch is made for it). The stores alone also
 work on 1.2.0 or newer without any patch, and on 1.0.1 / 1.1.x with the appearance-policy patch.
 
 > **English and Brazilian Portuguese.** One line in server.cfg picks the language of every D11 resource:
@@ -18,10 +18,10 @@ work on 1.2.0 or newer without any patch, and on 1.0.1 / 1.1.x with the appearan
 | --- | --- |
 | `d11_stores` | Clothing store, barber, tattoo studio and plastic surgeon. Each store **type** opens WHIP's character editor on only the tabs it unlocks and charges for what changed, cash or bank. Store types, prices and locations are edited in game at **/whip → Settings → Clothing stores**. 25 stores on GTA's own spots out of the box. |
 | `d11_clothing` | Every piece the character wears is a real item in the inventory's **Equipped** strip: take it off, store it, give it, drop it, get it stolen, put it on again. Clothes from the editor or a store become items by themselves. |
-| `d11_wardrobe` | The data behind our editor (whip_core 1.6.3 + `whip_core-creator-d11.patch`), base game only: the colours that really exist, the undershirts and arms made for each top (**smart Combinations**), other versions of a piece, and which arms are gloves. `/wardrobescan` and `tools/` build the same data for your own clothing packs. |
+| `d11_wardrobe` | The data behind our editor (whip_core 1.6.4 + `whip_core-creator-d11.patch`), base game only: the colours that really exist, the undershirts and arms made for each top (**smart Combinations**), other versions of a piece, and which arms are gloves. `/wardrobescan` and `tools/` build the same data for your own clothing packs. |
 | `d11_photostudio` | A photo studio for saved outfits: **Outfit photo** in the editor takes the character to a studio, with poses from WHIP's emote list, turning, zoom and a 3:4 frame; the outfit's card shows the photo. |
 
-### Our character editor (whip_core 1.6.3)
+### Our character editor (whip_core 1.6.4)
 
 `whip_core-patches/whip_core-creator-d11.patch` turns WHIP's character editor into ours, and the stores use the same
 editor, so both look the same; the creator just adds hair and the face:
@@ -37,13 +37,13 @@ editor, so both look the same; the creator just adds hair and the face:
 - **Outfit photo** button with `d11_photostudio`.
 
 From your `resources/` folder (back up `whip_core` first, restart it after): `patch -p1 < whip_core-creator-d11.patch`.
-It is made on whip_core 1.6.3 and applies cleanly (no offset, no fuzz) both on a stock 1.6.3 and in the D11 order:
+It is made on whip_core 1.6.4 and applies cleanly (no offset, no fuzz) both on a stock 1.6.4 and in the D11 order:
 whip-d11-inventory's patches, whip-d11-hud's `whip_core-vehicle-stat-reading-d11.patch`, this one, then whip-d11-map's.
 It does not apply to 1.2.0 any more: for 1.2.0 use the patch of whip-d11-clothing 1.1.0. The look comes from
 [`d11_theme`](https://github.com/DLady25/whip-d11-theme) (`css/creator.css`).
 
 The appearance-policy patches below are **only for whip_core 1.0.1 and 1.1.x**, and only for `d11_stores`. They are
-**not used on 1.2.0 or newer** (1.6.3 included): do not apply them there.
+**not used on 1.2.0 or newer** (1.6.4 included): do not apply them there.
 
 | Patch | For |
 | --- | --- |
@@ -78,8 +78,8 @@ Without the patch on 1.0.1 / 1.1.x the store says "This store is not available" 
 
 ## Requirements
 
-- whip_core 1.0.1 or newer; this version is made for **1.6.3**. The editor patch (`whip_core-creator-d11.patch`,
-  needed by `d11_wardrobe` and `d11_photostudio`) is for 1.6.3 only; `d11_stores` and `d11_clothing` also run on
+- whip_core 1.0.1 or newer; this version is made for **1.6.4**. The editor patch (`whip_core-creator-d11.patch`,
+  needed by `d11_wardrobe` and `d11_photostudio`) is for 1.6.4 only; `d11_stores` and `d11_clothing` also run on
   1.2.0 or newer without patches, and `d11_stores` on 1.0.1 / 1.1.x with the appearance-policy patch.
 - `d11_clothing`: **`Config.ContainerSlots.accessory = 16`** in `whip_core/config.lua` (default 5). Slots 6 to 16 hold
   the clothes. It is a config value, not a code change.
@@ -206,6 +206,9 @@ Known limits:
 
 ## Changelog
 
+- **1.2.1** (whip_core 1.6.4): no change to the resources. `whip_core-creator-d11.patch` is remade on the
+  v1.6.4 tag and applies to it with no offset or fuzz, on its own and in the D11 order. Checked against 1.6.4's shared prompts: the
+  store's prompt shows nothing private, so it needs no `shared = false`.
 - **1.2.0** (whip_core 1.6.3):
   - `whip_core-creator-d11.patch` made again for whip_core 1.6.3 (the same editor as 1.1.0). It applies on a stock
     1.6.3 and after the inventory and HUD patches, with no offset or fuzz. A picked skin now also counts as a
